@@ -1,0 +1,50 @@
+name: bank_form
+description: A new Flutter project.
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+version: 1.0.0+1
+
+environment:
+  sdk: '>=2.18.0 <3.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.2
+  dropdown_button2: ^1.8.2
+  flutter_switch: ^0.3.2
+  get: ^4.6.5
+  provider: ^6.0.3
+  http: ^0.13.5
+  flutter_spinkit: ^5.1.0
+  fluttertoast: ^8.0.9
+  animated_bottom_navigation_bar: ^1.1.0
+  get_storage: ^2.0.3
+  url_launcher: ^6.1.5
+  intl: ^0.17.0
+  webview_flutter: ^3.0.4
+#  getwidget: ^2.0.4
+  dotted_border: ^2.0.0+2
+#  image_picker: ^0.8.6
+  image_picker: ^0.8.7+5
+#  pod_player_new: ^0.0.1
+#  flutter_native_image: ^0.0.6+1
+
+  flutter_html: ^3.0.0-alpha.6
+  shared_preferences: any
+  geolocator: ^10.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
+
+
+
+
+  fonts:
+    - family: AbhayaLibre
+      fonts:
+        - asset: fonts/AbhayaLibre-Regular.ttf
