@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:bank_form/controller/loan_details_controller.dart';
 import 'package:bank_form/models/assets_model.dart';
@@ -9,10 +10,14 @@ import 'package:bank_form/util/custom_progress_indicator.dart';
 import 'package:bank_form/view/registration_form/firmRegistration.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:http/http.dart' as http;
 
 import '../../controller/ListController.dart';
 import '../../models/customer_list/getLoanTypesModel.dart';
+import '../../service/api_constant.dart';
 
 class UserDetails extends StatefulWidget {
   String? userId;
@@ -82,6 +87,20 @@ class _UserDetailsState extends State<UserDetails> {
   var customerDetails = <Customer>[].obs;
   // var selectedTypeOfLoan = <LoanTypes>[].obs;
   final _loanTypeController = Get.put(LoanTypeController());
+  var aadharFront = File("").obs;
+  var aadharBack = File("").obs;
+  var pan = File("").obs;
+  var other = File("").obs;
+  var isAadharUpload = false.obs;
+  var isPanUpload = false.obs;
+  List<Docs> documentList = [];
+
+  addDocumentList() {
+    documentList.add(Docs("Aadhar Card Front", aadharFront));
+    documentList.add(Docs("Aadhar Card Back", aadharBack));
+    documentList.add(Docs("Pan", pan));
+    documentList.add(Docs("Add More Images", other));
+  }
 
   // addAssets() {
   //   assetOwned.add(AssetsOwned(name: "Smartphone", status: false.obs));
@@ -104,6 +123,7 @@ class _UserDetailsState extends State<UserDetails> {
     count = 0;
     // addAssets();
     getLoanDetails();
+    addDocumentList();
     super.initState();
   }
 
@@ -324,6 +344,40 @@ class _UserDetailsState extends State<UserDetails> {
                   //     controller: shareHoldingPatternCtnl.value,
                   //     label: "Share holding Pattern",
                   //     keyboardType: TextInputType.text),
+                  SizedBox(
+                    // height: 360,
+                    width: MediaQuery.of(context).size.width,
+                    child: GridView.builder(
+                        shrinkWrap: true,
+                        physics: NeverScrollableScrollPhysics(),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                            mainAxisExtent: 180,
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 5.0),
+                        itemCount: documentList.length,
+                        itemBuilder: (context, index) {
+                          var doc = documentList[index];
+                          return Obx(() => GestureDetector(
+                              onTap: () {
+                                getImage(fileName: doc.docTitle);
+                              },
+                              child: Card(
+                                elevation: 5,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: (doc.doc.value.path.isNotEmpty)
+                                    ? Container(
+                                    padding: EdgeInsets.all(4),
+                                    child: Image.file(
+                                      doc.doc.value,
+                                      width: double.infinity,
+                                      fit: BoxFit.scaleDown,
+                                    ))
+                                    : Center(child: Text(doc.docTitle)),
+                              )));
+                        }),
+                  ),
                   CustomTextField.btn(
                       context: context,
                       title: "Save & Next",
@@ -395,6 +449,167 @@ class _UserDetailsState extends State<UserDetails> {
       Fluttertoast.showToast(msg: res['message']!.toUpperCase());
       Navigator.of(context).pop();
     }
+  }
+
+  final picker = ImagePicker();
+
+  getImage({required String? fileName}) async {
+    try {
+      var kycFilePicker = await picker.getImage(
+        source: ImageSource.gallery, /* imageQuality: 80*/
+      );
+      if (kycFilePicker != null) {
+        print("Selected File:==>${kycFilePicker.path}");
+        File compressedFile = File(kycFilePicker.path);
+        // await FlutterNativeImage.compressImage(kycFilePicker.path, quality: 80, percentage: 80);
+        setState(() {
+          switch (fileName) {
+            case "Aadhar Card Front":
+              aadharFront.value = compressedFile;
+              uploadDoc(type: "Aadhar Card", imageList: [aadharFront.value]);
+              break;
+            case "Aadhar Card Back":
+              aadharBack.value = compressedFile;
+              uploadDoc(type: "Aadhar Card", imageList: [aadharBack.value]);
+              break;
+            case "Pan":
+              pan.value = compressedFile;
+              uploadDoc(type: "Pan", imageList: [pan.value]);
+              break;
+            case "Add More Images":
+              other.value = compressedFile;
+              uploadDoc(type: "other", imageList: [other.value]);
+              break;
+            default:
+              break;
+          }
+        });
+      }
+    } catch (e) {
+      print("=+++++++++++++++++++++++++++?>" + e.toString());
+    }
+  }
+
+  uploadDoc({required String type, required List<File> imageList}) async {
+    var request = http.MultipartRequest(
+        "POST",
+        Uri.parse(
+            APIConstants.getBaseUrl() + APIConstants.customerLoanUploadDoc));
+    request.headers.addAll(APIConstants.multiPartUserHeader()!);
+    request.fields["customer_id"] = widget.userId.toString();
+    Position currentPosition = await determinePosition();
+    switch (type) {
+      case "Aadhar Card":
+        request.fields["type"] = type.toString();
+        request.fields["lat"] = currentPosition.latitude.toString();
+        request.fields["lon"] = currentPosition.longitude.toString();
+        request.files.add(http.MultipartFile.fromBytes(
+            'image', imageList[0].readAsBytesSync(),
+            filename: File(imageList[0].path).path.split("/").last));
+        break;
+      case "Pan":
+        request.fields["type"] = type.toString();
+        request.fields["lat"] = currentPosition.latitude.toString();
+        request.fields["lon"] = currentPosition.longitude.toString();
+        request.files.add(http.MultipartFile.fromBytes(
+            'image', imageList[0].readAsBytesSync(),
+            filename: File(imageList[0].path).path.split("/").last));
+        break;
+      case "other":
+        request.fields["type"] = type.toString();
+        request.fields["lat"] = currentPosition.latitude.toString();
+        request.fields["lon"] = currentPosition.longitude.toString();
+        request.files.add(http.MultipartFile.fromBytes(
+            'image', imageList[0].readAsBytesSync(),
+            filename: File(imageList[0].path).path.split("/").last));
+        break;
+    }
+    try {
+      debugPrint("Request Fields:==>${request.fields}");
+      debugPrint("Request Files:==>${request.files.toString()}");
+      debugPrint("Request header:==>${request.headers}");
+      print(jsonEncode(request.toString()));
+      http.Response? response;
+      if (imageList.isNotEmpty) {
+        if (type == "Aadhar Card" &&
+            aadharFront.value != File("") &&
+            aadharBack.value != File("")) {
+          response = await http.Response.fromStream(await request.send());
+        } else if (type == "Pan") {
+          response = await http.Response.fromStream(await request.send());
+        } else if (type == "other") {
+          response = await http.Response.fromStream(await request.send());
+        }
+        if (response?.statusCode == 200) {
+          setState(() {
+            if (type == "Aadhar Card") {
+              print('==========' + response!.body.toString());
+              isAadharUpload.value = true;
+            } else {
+              isPanUpload.value = true;
+            }
+          });
+          Fluttertoast.showToast(msg: "$type Uploaded Successfully");
+          if (type == "other") {
+            setState(() {
+              documentList[documentList.length - 1].docTitle = "Image Added";
+              other = File("").obs;
+              documentList.add(Docs("Add More Images", other));
+            });
+          }
+        } else {
+          setState(() {
+            if (type == "Aadhar Card") {
+              isAadharUpload.value = false;
+            } else {
+              isPanUpload.value = false;
+            }
+          });
+          Fluttertoast.showToast(msg: "$type Uploaded  Failed");
+        }
+      }
+    } catch (exception) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("Something went wrong!")));
+      return "null";
+    }
+  }
+
+  Future<Position> determinePosition() async {
+    bool serviceEnabled;
+    LocationPermission permission;
+
+    // Test if location services are enabled.
+    serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      // Location services are not enabled don't continue
+      // accessing the position and request users of the
+      // App to enable the location services.
+      return Future.error('Location services are disabled.');
+    }
+
+    permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        // Permissions are denied, next time you could try
+        // requesting permissions again (this is also where
+        // Android's shouldShowRequestPermissionRationale
+        // returned true. According to Android guidelines
+        // your App should show an explanatory UI now.
+        return Future.error('Location permissions are denied');
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      // Permissions are denied forever, handle appropriately.
+      return Future.error(
+          'Location permissions are permanently denied, we cannot request permissions.');
+    }
+
+    // When we reach here, permissions are granted and we can
+    // continue accessing the position of the device.
+    return await Geolocator.getCurrentPosition();
   }
 
   // registerDetails() async {
