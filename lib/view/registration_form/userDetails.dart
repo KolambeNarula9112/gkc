@@ -196,6 +196,40 @@ class _UserDetailsState extends State<UserDetails> {
     }
   }
 
+  Future<void> showPickerDialog(BuildContext context,
+      {required String? fileName}) async {
+    showModalBottomSheet(
+      context: context,
+      builder: (BuildContext context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              ListTile(
+                leading: Icon(Icons.photo_library),
+                title: Text('Gallery'),
+                onTap: () {
+                  getImage(context,
+                      source: ImageSource.gallery, fileName: fileName);
+                  Navigator.of(context).pop();
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.photo_camera),
+                title: Text('Camera'),
+                onTap: () {
+                  getImage(context,
+                      source: ImageSource.camera, fileName: fileName);
+                  Navigator.of(context).pop();
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     print("Build count:==> ${count++}");
@@ -359,7 +393,9 @@ class _UserDetailsState extends State<UserDetails> {
                           var doc = documentList[index];
                           return Obx(() => GestureDetector(
                               onTap: () {
-                                getImage(fileName: doc.docTitle);
+                                // getImage(fileName: doc.docTitle);
+                                showPickerDialog(context,
+                                    fileName: doc.docTitle);
                               },
                               child: Card(
                                 elevation: 5,
@@ -368,12 +404,12 @@ class _UserDetailsState extends State<UserDetails> {
                                 ),
                                 child: (doc.doc.value.path.isNotEmpty)
                                     ? Container(
-                                    padding: EdgeInsets.all(4),
-                                    child: Image.file(
-                                      doc.doc.value,
-                                      width: double.infinity,
-                                      fit: BoxFit.scaleDown,
-                                    ))
+                                        padding: EdgeInsets.all(4),
+                                        child: Image.file(
+                                          doc.doc.value,
+                                          width: double.infinity,
+                                          fit: BoxFit.scaleDown,
+                                        ))
                                     : Center(child: Text(doc.docTitle)),
                               )));
                         }),
@@ -453,15 +489,49 @@ class _UserDetailsState extends State<UserDetails> {
 
   final picker = ImagePicker();
 
-  getImage({required String? fileName}) async {
+// getImage({required String? fileName}) async {
+//     try {
+//       var kycFilePicker = await picker.getImage(
+//         source: ImageSource.gallery, /* imageQuality: 80*/
+//       );
+//       if (kycFilePicker != null) {
+//         print("Selected File:==>${kycFilePicker.path}");
+//         File compressedFile = File(kycFilePicker.path);
+//         // await FlutterNativeImage.compressImage(kycFilePicker.path, quality: 80, percentage: 80);
+//         setState(() {
+//           switch (fileName) {
+//             case "Aadhar Card Front":
+//               aadharFront.value = compressedFile;
+//               uploadDoc(type: "Aadhar Card", imageList: [aadharFront.value]);
+//               break;
+//             case "Aadhar Card Back":
+//               aadharBack.value = compressedFile;
+//               uploadDoc(type: "Aadhar Card", imageList: [aadharBack.value]);
+//               break;
+//             case "Pan":
+//               pan.value = compressedFile;
+//               uploadDoc(type: "Pan", imageList: [pan.value]);
+//               break;
+//             case "Add More Images":
+//               other.value = compressedFile;
+//               uploadDoc(type: "other", imageList: [other.value]);
+//               break;
+//             default:
+//               break;
+//           }
+//         });
+//       }
+//     } catch (e) {
+//       print("=+++++++++++++++++++++++++++?>" + e.toString());
+//     }
+//   }
+  Future<void> getImage(BuildContext context,
+      {required ImageSource source, required String? fileName}) async {
     try {
-      var kycFilePicker = await picker.getImage(
-        source: ImageSource.gallery, /* imageQuality: 80*/
-      );
-      if (kycFilePicker != null) {
-        print("Selected File:==>${kycFilePicker.path}");
-        File compressedFile = File(kycFilePicker.path);
-        // await FlutterNativeImage.compressImage(kycFilePicker.path, quality: 80, percentage: 80);
+      final pickedFile = await picker.pickImage (source: source);
+      if (pickedFile != null) {
+        print("Selected File:==>${pickedFile.path}");
+        File compressedFile = File(pickedFile.path);
         setState(() {
           switch (fileName) {
             case "Aadhar Card Front":
@@ -486,7 +556,7 @@ class _UserDetailsState extends State<UserDetails> {
         });
       }
     } catch (e) {
-      print("=+++++++++++++++++++++++++++?>" + e.toString());
+      print("Error picking image: $e");
     }
   }
 
@@ -646,4 +716,4 @@ class _UserDetailsState extends State<UserDetails> {
   //     Fluttertoast.showToast(msg: "Please enter username");
   //   }
   // }
-}
+  }
