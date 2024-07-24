@@ -14,6 +14,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../controller/ListController.dart';
 import '../../models/customer_list/getLoanTypesModel.dart';
@@ -68,11 +69,18 @@ class _UserDetailsState extends State<UserDetails> {
   var isPanUpload = false.obs;
   List<Docs> documentList = [];
 
-  addDocumentList() {
-    documentList.add(Docs("Aadhar Card Front", aadharFront));
-    documentList.add(Docs("Aadhar Card Back", aadharBack));
-    documentList.add(Docs("Pan", pan));
-    documentList.add(Docs("Add More Images", other));
+  void addDocumentList() async {
+    aadharFront.value = File(await loadFilePath('aadharFront') ?? "");
+    aadharBack.value = File(await loadFilePath('aadharBack') ?? "");
+    pan.value = File(await loadFilePath('pan') ?? "");
+    other.value = File(await loadFilePath('other') ?? "");
+
+    documentList = [
+      Docs("Aadhar Card Front", aadharFront),
+      Docs("Aadhar Card Back", aadharBack),
+      Docs("Pan", pan),
+      Docs("Add More Images", other),
+    ];
   }
 
   ///Server Keys*/
@@ -108,20 +116,33 @@ class _UserDetailsState extends State<UserDetails> {
 
   ApiController apiController = ApiController();
 
-  getBankParameters(String? bank_id) async {
+  Future<void> getBankParameters(String? bank_id) async {
     allBankParameters =
-        await apiController.customerBankDetailsApi(id: bank_id.toString());
-    parameterControllers = [];
-    for (int i = 0; i < allBankParameters!.bank_parameters!.length; i++) {
-      parameterControllers.add(TextEditingController());
-    }
+        await _apiController.customerBankDetailsApi(id: bank_id.toString());
+    parameterControllers = List.generate(
+      allBankParameters!.bank_parameters!.length,
+      (index) {
+        TextEditingController controller = TextEditingController();
+        _loadParameterValue(
+                allBankParameters!.bank_parameters![index].label_name!)
+            .then((value) {
+          controller.text = value ?? "";
+        });
+        controller.addListener(() {
+          _saveParameterValue(
+              allBankParameters!.bank_parameters![index].label_name!,
+              controller.text);
+        });
+        return controller;
+      },
+    );
     setState(() {
       bankParamsFetched = true;
     });
   }
 
-  getLoanDetails() async {
-    var res = await apiController.customerLoanDetailsApi(
+  Future<void> getLoanDetails() async {
+    var res = await _apiController.customerLoanDetailsApi(
         id: widget.userId.toString());
     if (res.reportDetails!.isNotEmpty || res.customer!.isNotEmpty) {
       customerDetails.value = res.customer!;
@@ -165,6 +186,35 @@ class _UserDetailsState extends State<UserDetails> {
     );
   }
 
+  Future<void> _saveParameterValue(String labelName, String value) async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setString(labelName, value);
+  }
+
+  Future<String?> _loadParameterValue(String labelName) async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString(labelName);
+  }
+
+  Future<void> _loadAllParameterValues() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    for (var param in allBankParameters!.bank_parameters!) {
+      String? value = prefs.getString(param.label_name!);
+      parameterControllers[allBankParameters!.bank_parameters!.indexOf(param)]
+          .text = value ?? "";
+    }
+  }
+
+  Future<void> saveFilePath(String key, String filePath) async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setString(key, filePath);
+  }
+
+  Future<String?> loadFilePath(String key) async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getString(key);
+  }
+
   @override
   Widget build(BuildContext context) {
     print("Build count:==> ${count++}");
@@ -190,7 +240,11 @@ class _UserDetailsState extends State<UserDetails> {
                       Expanded(child: Text(bankName.value))
                     ],
                   ),
-                  CustomFormField(controller: los.value, label: "Los No.", readOnly: true,),
+                  CustomFormField(
+                    controller: los.value,
+                    label: "Los No.",
+                    readOnly: true,
+                  ),
                   CustomFormField(
                     controller: loanAmount.value,
                     label: "Loan Amount",
@@ -342,24 +396,27 @@ class _UserDetailsState extends State<UserDetails> {
     try {
       final pickedFile = await picker.pickImage(source: source);
       if (pickedFile != null) {
-        print("Selected File:==>${pickedFile.path}");
         File compressedFile = File(pickedFile.path);
         setState(() {
           switch (fileName) {
             case "Aadhar Card Front":
               aadharFront.value = compressedFile;
+              saveFilePath('aadharFront', pickedFile.path);
               uploadDoc(type: "Aadhar Card", imageList: [aadharFront.value]);
               break;
             case "Aadhar Card Back":
               aadharBack.value = compressedFile;
+              saveFilePath('aadharBack', pickedFile.path);
               uploadDoc(type: "Aadhar Card", imageList: [aadharBack.value]);
               break;
             case "Pan":
               pan.value = compressedFile;
+              saveFilePath('pan', pickedFile.path);
               uploadDoc(type: "Pan", imageList: [pan.value]);
               break;
             case "Add More Images":
               other.value = compressedFile;
+              saveFilePath('other', pickedFile.path);
               uploadDoc(type: "other", imageList: [other.value]);
               break;
             default:
