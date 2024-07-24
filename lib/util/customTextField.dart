@@ -115,6 +115,7 @@ class CustomFormField extends StatelessWidget {
   List<TextInputFormatter>? inputFormatters;
   TextInputType? keyboardType;
   int? maxLines = 1;
+   bool readOnly; // Add this line
 
   CustomFormField({
     Key? key,
@@ -124,6 +125,7 @@ class CustomFormField extends StatelessWidget {
     this.inputFormatters,
     this.keyboardType,
     this.maxLines,
+     this.readOnly = false,
   }) : super(key: key);
 
   @override
@@ -139,6 +141,7 @@ class CustomFormField extends StatelessWidget {
         inputFormatters: inputFormatters,
         keyboardType: keyboardType,
         maxLines: maxLines,
+         readOnly: readOnly, // Set readOnly here
         decoration: InputDecoration(
             labelText: label,
             contentPadding: EdgeInsets.only(left: 8, bottom: 8, top: 5.0),

@@ -71,8 +71,10 @@ class _ActiveUserListState extends State<ActiveUserList> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SizedBox(height: 5),
+                      
                         if (widget.datum.los!.isNotEmpty) ...[
                           textView(title: "LOS No", text: widget.datum.los!),
+                        
                         ],
                         textView(title: "Name", text: widget.datum.name!),
                         if (widget.datum.address!.isNotEmpty) ...[
@@ -171,13 +173,15 @@ class _ActiveUserListState extends State<ActiveUserList> {
                           child: GestureDetector(
                               onTap: () {
                                 print(
-                                    "Customer Id:==>${widget.datum.id.toString()}");
+                                    "Customer Id:==>${widget.datum.id.toString()},${widget.datum.name!},${widget.datum.los!},${widget.datum.requestedLoanAmount.toString()}");
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
                                     builder: (_) => UserDetails(
                                         userId: widget.datum.id.toString(),
-                                        userName: widget.datum.name!),
+                                        userName: widget.datum.name!,
+                                        loanNo:widget.datum.los!,
+                                        loanAmount:widget.datum.requestedLoanAmount.toString()),
                                   ),
                                 );
                               },

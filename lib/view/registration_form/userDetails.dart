@@ -22,8 +22,15 @@ import '../../service/api_constant.dart';
 class UserDetails extends StatefulWidget {
   String? userId;
   String? userName;
+  String? loanNo;
+  String? loanAmount;
 
-  UserDetails({Key? key, required this.userId, required this.userName})
+  UserDetails(
+      {Key? key,
+      required this.userId,
+      required this.userName,
+      required this.loanNo,
+      required this.loanAmount})
       : super(key: key);
 
   @override
@@ -36,27 +43,6 @@ class _UserDetailsState extends State<UserDetails> {
   BankParametersAll? allBankParameters;
   List<TextEditingController> parameterControllers = [];
   bool bankParamsFetched = false;
-  // List<String> typeOfLoan = [
-  //   'Aditya Birla STUL',
-  //   'Aditya Birla STSL',
-  //   'Aditya Birla BL',
-  //   'Aditya Birla DL',
-  //   'IDFC',
-  //   'HDFC Business Loan',
-  //   'HDFC Mortgage Loan',
-  //   'HDFC Auto Loan',
-  //   'HDFC Superbike Loan',
-  //   'HDFC Personal Loan',
-  //   'HerFincorp Used Car Loan (UCL)',
-  //   'HerFincorp Unsecured Business Loan (UBL)',
-  //   'IIFL Swaraj',
-  //   'IIFL Insta HL',
-  //   'IIFL Samman',
-  //   'Indusind LAP',
-  //   'Yes Bank',
-  //   'Chola Mandalam',
-  // ].obs;
-
   List<String> entityType = [
     "Proprietorship",
     "Partnership Firm",
@@ -70,19 +56,6 @@ class _UserDetailsState extends State<UserDetails> {
   RxString entityTypeSelectedValue = "Select Entity Type".obs;
   var los = TextEditingController().obs;
   var loanAmount = TextEditingController().obs;
-  // var contactPersonName = TextEditingController().obs;
-  // var contactPersonPhone = TextEditingController().obs;
-  // var officeAddress = TextEditingController().obs;
-  // var dateAndTimeOfVisit = TextEditingController().obs;
-  // var companyName = TextEditingController().obs;
-
-  // var pdConductedCntl = TextEditingController().obs;
-  // var businessBoardSeenCntl = TextEditingController().obs;
-  // var dateOfVisitTimeCntl = TextEditingController().obs;
-  // var otherFirmPartnersCntl = TextEditingController().obs;
-  // var shareHoldingPatternCtnl = TextEditingController().obs;
-
-  // var assetOwned = <AssetsOwned>[].obs;
   var loanDetailData = <ReportDetails>[].obs;
   var customerDetails = <Customer>[].obs;
   // var selectedTypeOfLoan = <LoanTypes>[].obs;
@@ -102,17 +75,6 @@ class _UserDetailsState extends State<UserDetails> {
     documentList.add(Docs("Add More Images", other));
   }
 
-  // addAssets() {
-  //   assetOwned.add(AssetsOwned(name: "Smartphone", status: false.obs));
-  //   assetOwned.add(AssetsOwned(name: "Washing Machine", status: false.obs));
-  //   assetOwned.add(AssetsOwned(name: "Car RC No:", status: false.obs));
-  //   assetOwned.add(AssetsOwned(name: "Two-Wheeler", status: false.obs));
-  //   assetOwned.add(AssetsOwned(name: "Computer/Laptop", status: false.obs));
-  //   assetOwned.add(AssetsOwned(name: "AC", status: false.obs));
-  //   assetOwned.add(AssetsOwned(name: "Fridge", status: false.obs));
-  //   assetOwned.add(AssetsOwned(name: "Induction", status: false.obs));
-  // }
-
   ///Server Keys*/
   final ApiController _apiController = ApiController();
   LoanDetailController? loanDetailController;
@@ -122,6 +84,8 @@ class _UserDetailsState extends State<UserDetails> {
   initState() {
     count = 0;
     // addAssets();
+    los.value.text = widget.loanNo ?? "";
+    loanAmount.value.text = widget.loanAmount ?? "";
     getLoanDetails();
     addDocumentList();
     super.initState();
@@ -135,38 +99,9 @@ class _UserDetailsState extends State<UserDetails> {
     var details = customerDetails[0];
     los.value.text = customerData.losNo!.toString();
     loanAmount.value.text = customerData.loanAmount!.toString();
-    // contactPersonName.value.text = customerData.personContacted!.toString();
-    // contactPersonPhone.value.text = customerData.pcContactNo!.toString();
-    // companyName.value.text = customerData.companyName!.toString();
-    // officeAddress.value.text = customerData.officeAddress!.toString();
-    // pdConductedCntl.value.text = customerData.pdConductedCntl!.toString() ?? '';
-    // businessBoardSeenCntl.value.text =
-    //     customerData.businessBoardSeenCntl!.toString();
-    // dateOfVisitTimeCntl.value.text =
-    //     customerData.dateOfVisitTimeCntl!.toString();
-    // otherFirmPartnersCntl.value.text =
-    //     customerData.otherFirmPartnersCntl!.toString();
-    // shareHoldingPatternCtnl.value.text =
-    // customerData.shareHoldingPatternCtnl!.toString();
-    print("ssssssssssssss" + customerData.typeOfLoan.toString());
+    print("1111111111111111" + customerData.typeOfLoan.toString());
 
     var assetsValues = details.assets!.toSet().toList();
-    // if (assetsValues.isNotEmpty) {
-    //   assetOwned.clear();
-    //   for (var item in assetsValues) {
-    //     assetOwned
-    //         .add(AssetsOwned(name: item.assetName!, status: item.status!.obs));
-    //   }
-    //   assetOwned.toSet().toList();
-    // }
-    // if (customerData.typeOfLoan!.toString() != "") {
-    //   //types = customerData.typeOfLoan!;
-    //   selectedTypeOfLoan.value = customerData.typeOfLoan!;
-    //   // _loanTypeController.loanTypeListing.value = customerData.typeOfLoan!;
-    // }
-    // if (customerData.entityType! != "") {
-    //   entityTypeSelectedValue.value = customerData.entityType!;
-    // }
     bankName.value = details.bankName!;
     print("Build count:==> end");
   }
@@ -255,10 +190,11 @@ class _UserDetailsState extends State<UserDetails> {
                       Expanded(child: Text(bankName.value))
                     ],
                   ),
-                  CustomFormField(controller: los.value, label: "Los No."),
+                  CustomFormField(controller: los.value, label: "Los No.", readOnly: true,),
                   CustomFormField(
                     controller: loanAmount.value,
                     label: "Loan Amount",
+                    readOnly: true,
                   ),
                   Container(
                       margin: EdgeInsets.symmetric(vertical: 8),
@@ -287,7 +223,7 @@ class _UserDetailsState extends State<UserDetails> {
                           }).toList(),
                           underline: SizedBox(),
                           onChanged: (value) {
-                            print("jhgfgyfyguyfuguf" + value.toString());
+                            print("22222222222222" + value.toString());
                             setState(() {
                               types = value;
                               selectedTypeOfLoan.value = value!.name.toString();
@@ -295,21 +231,6 @@ class _UserDetailsState extends State<UserDetails> {
                                   "selected Loan Type:==>$selectedTypeOfLoan");
                             });
                           })),
-                  // CustomTextField.titleText(title: "Name of the Applicant"),
-                  // SizedBox(height: 10),
-                  // CustomFormField(
-                  //     controller: contactPersonName.value,
-                  //     label: "Contact Person Name",
-                  //     keyboardType: TextInputType.text),
-                  // CustomFormField(
-                  //   label: "Contact Person Phone",
-                  //   controller: contactPersonPhone.value,
-                  // ),
-                  // CustomFormField(
-                  //     label: "Office Address",
-                  //     controller: officeAddress.value,
-                  //     keyboardType: TextInputType.text,
-                  //     maxLines: 5),
                   if (bankParamsFetched)
                     for (int i = 0;
                         i < allBankParameters!.bank_parameters!.length;
@@ -320,64 +241,6 @@ class _UserDetailsState extends State<UserDetails> {
                               allBankParameters!.bank_parameters![i].label_name,
                           placeholder_name: allBankParameters!
                               .bank_parameters![i].placeholder_name),
-
-                  // Container(
-                  //   margin: EdgeInsets.symmetric(vertical: 8),
-                  //   padding: EdgeInsets.symmetric(horizontal: 8),
-                  //   decoration: BoxDecoration(
-                  //       border: Border.all(color: Color(0xffE4E4E4)),
-                  //       borderRadius: BorderRadius.circular(4)),
-                  //   child: DropdownButton<String>(
-                  //     isExpanded: true,
-                  //     hint: Text(entityTypeSelectedValue.toString(),
-                  //         style: TextStyle(
-                  //             fontWeight: FontWeight.w500,
-                  //             color: Colors.black)),
-                  //     items: entityType.map((String value) {
-                  //       return DropdownMenuItem<String>(
-                  //           value: value, child: Text(value));
-                  //     }).toList(),
-                  //     underline: SizedBox(),
-                  //     onChanged: (String? value) {
-                  //       setState(() {
-                  //         print("cnjxbhjcgxgcxjgcgx-----------" +
-                  //             value.toString());
-                  //         entityTypeSelectedValue.value = value!;
-                  //       });
-                  //     },
-                  //   ),
-                  // ),
-                  // ...assetOwned.map((e) => Obx(() => CheckboxListTile(
-                  //     title: Text(e.name),
-                  //     value: e.status.value,
-                  //     onChanged: (bool? val) {
-                  //       e.status.value = !e.status.value;
-                  //     }))),
-                  // CustomFormField(
-                  //     controller: companyName.value,
-                  //     label: "Name of Company",
-                  //     keyboardType: TextInputType.text),
-                  // CustomFormField(
-                  //     controller: pdConductedCntl.value,
-                  //     label: "PD conducted @ Factory /office ",
-                  //     keyboardType: TextInputType.text),
-                  // CustomFormField(
-                  //     controller: businessBoardSeenCntl.value,
-                  //     label: "Business board seen ",
-                  //     keyboardType: TextInputType.text),
-                  // CustomFormField(
-                  //     controller: dateOfVisitTimeCntl.value,
-                  //     label: "Date of Visit & Time",
-                  //     keyboardType: TextInputType.text),
-                  // CustomFormField(
-                  //     controller: otherFirmPartnersCntl.value,
-                  //     label:
-                  //         "Any other firm operated by customer / directors/ partners",
-                  //     keyboardType: TextInputType.text),
-                  // CustomFormField(
-                  //     controller: shareHoldingPatternCtnl.value,
-                  //     label: "Share holding Pattern",
-                  //     keyboardType: TextInputType.text),
                   SizedBox(
                     // height: 360,
                     width: MediaQuery.of(context).size.width,
@@ -443,26 +306,11 @@ class _UserDetailsState extends State<UserDetails> {
       Fluttertoast.showToast(msg: "Select Loan Type");
       return false;
     }
-    // if (contactPersonName.value.text.isEmpty) {
-    //   Fluttertoast.showToast(msg: "Enter Contact Person");
-    //   return false;
-    // }
-    // if (contactPersonPhone.value.text.isEmpty) {
-    //   Fluttertoast.showToast(msg: "Enter Contact Number");
-    //   return false;
-    // }
-    // if (officeAddress.value.text.isEmpty) {
-    //   Fluttertoast.showToast(msg: "Enter Office Address");
-    //   return false;
-    // }
     if (entityTypeSelectedValue.isEmpty) {
       Fluttertoast.showToast(msg: "Select Entity");
       return false;
     }
-    // if (companyName.value.text.isEmpty) {
-    //   Fluttertoast.showToast(msg: "Enter Company Name");
-    //   return false;
-    // }
+
     return true;
   }
 
@@ -489,46 +337,10 @@ class _UserDetailsState extends State<UserDetails> {
 
   final picker = ImagePicker();
 
-// getImage({required String? fileName}) async {
-//     try {
-//       var kycFilePicker = await picker.getImage(
-//         source: ImageSource.gallery, /* imageQuality: 80*/
-//       );
-//       if (kycFilePicker != null) {
-//         print("Selected File:==>${kycFilePicker.path}");
-//         File compressedFile = File(kycFilePicker.path);
-//         // await FlutterNativeImage.compressImage(kycFilePicker.path, quality: 80, percentage: 80);
-//         setState(() {
-//           switch (fileName) {
-//             case "Aadhar Card Front":
-//               aadharFront.value = compressedFile;
-//               uploadDoc(type: "Aadhar Card", imageList: [aadharFront.value]);
-//               break;
-//             case "Aadhar Card Back":
-//               aadharBack.value = compressedFile;
-//               uploadDoc(type: "Aadhar Card", imageList: [aadharBack.value]);
-//               break;
-//             case "Pan":
-//               pan.value = compressedFile;
-//               uploadDoc(type: "Pan", imageList: [pan.value]);
-//               break;
-//             case "Add More Images":
-//               other.value = compressedFile;
-//               uploadDoc(type: "other", imageList: [other.value]);
-//               break;
-//             default:
-//               break;
-//           }
-//         });
-//       }
-//     } catch (e) {
-//       print("=+++++++++++++++++++++++++++?>" + e.toString());
-//     }
-//   }
   Future<void> getImage(BuildContext context,
       {required ImageSource source, required String? fileName}) async {
     try {
-      final pickedFile = await picker.pickImage (source: source);
+      final pickedFile = await picker.pickImage(source: source);
       if (pickedFile != null) {
         print("Selected File:==>${pickedFile.path}");
         File compressedFile = File(pickedFile.path);
@@ -681,39 +493,4 @@ class _UserDetailsState extends State<UserDetails> {
     // continue accessing the position of the device.
     return await Geolocator.getCurrentPosition();
   }
-
-  // registerDetails() async {
-  //   print(assetOwned);
-  //   Map<String, dynamic> reqData = {
-  //     "customer_id": widget.userId.toString(),
-  //     "los_no": los.value.text.toString(),
-  //     "loan_amt": loanAmount.value.text.toString(),
-  //     "type_of_loan": selectedTypeOfLoan.value.toString(),
-  //     "person_contacted": contactPersonName.value.text.toString(),
-  //     "pc_contact_no": contactPersonPhone.value.text.toString(),
-  //     "office_address": officeAddress.value.text.toString(),
-  //     "pdConductedCntl": pdConductedCntl.value.text.toString(),
-  //     "businessBoardSeenCntl": businessBoardSeenCntl.value.text.toString(),
-  //     "dateOfVisitTimeCntl": dateOfVisitTimeCntl.value.text.toString(),
-  //     "otherFirmPartnersCntl": otherFirmPartnersCntl.value.text.toString(),
-  //     "shareHoldingPatternCtnl": shareHoldingPatternCtnl.value.text.toString(),
-  //     "entity_type": entityTypeSelectedValue.value.toString(),
-  //     "assets": assetOwned.toString(),
-  //     "company_name": companyName.value.text.toString(),
-  //     "form_name": "form1",
-  //   };
-  //   debugPrint("Registration Data:==>$reqData", wrapWidth: 1024);
-  //   var res = await _apiController.registerShop(reqBody: reqData);
-  //   if (res.status == true && res.message == "report updated successfully") {
-  //     Navigator.pop(context);
-  //     Navigator.push(
-  //         context,
-  //         MaterialPageRoute(
-  //             builder: (_) => FrimRegistration(
-  //                 userId: widget.userId, userName: widget.userName)));
-  //     Fluttertoast.showToast(msg: res.message!.toUpperCase());
-  //   } else {
-  //     Fluttertoast.showToast(msg: "Please enter username");
-  //   }
-  // }
-  }
+}
