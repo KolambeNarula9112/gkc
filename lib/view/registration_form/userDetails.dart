@@ -69,20 +69,19 @@ class _UserDetailsState extends State<UserDetails> {
   var isPanUpload = false.obs;
   List<Docs> documentList = [];
 
-  void addDocumentList() async {
-    aadharFront.value = File(await loadFilePath('aadharFront') ?? "");
-    aadharBack.value = File(await loadFilePath('aadharBack') ?? "");
-    pan.value = File(await loadFilePath('pan') ?? "");
-    other.value = File(await loadFilePath('other') ?? "");
+ void addDocumentList() async {
+  aadharFront.value = File(await loadFilePath('aadharFront') ?? "");
+  aadharBack.value = File(await loadFilePath('aadharBack') ?? "");
+  pan.value = File(await loadFilePath('pan') ?? "");
+  other.value = File(await loadFilePath('other') ?? "");
 
-    documentList = [
-      Docs("Aadhar Card Front", aadharFront),
-      Docs("Aadhar Card Back", aadharBack),
-      Docs("Pan", pan),
-      Docs("Add More Images", other),
-    ];
-  }
-
+  documentList = [
+    Docs("Aadhar Card Front", aadharFront),
+    Docs("Aadhar Card Back", aadharBack),
+    Docs("Pan", pan),
+    Docs("Add More Images", other),
+  ];
+}
   ///Server Keys*/
   final ApiController _apiController = ApiController();
   LoanDetailController? loanDetailController;
@@ -396,27 +395,24 @@ class _UserDetailsState extends State<UserDetails> {
     try {
       final pickedFile = await picker.pickImage(source: source);
       if (pickedFile != null) {
+        print("Selected File:==>${pickedFile.path}");
         File compressedFile = File(pickedFile.path);
         setState(() {
           switch (fileName) {
             case "Aadhar Card Front":
               aadharFront.value = compressedFile;
-              saveFilePath('aadharFront', pickedFile.path);
               uploadDoc(type: "Aadhar Card", imageList: [aadharFront.value]);
               break;
             case "Aadhar Card Back":
               aadharBack.value = compressedFile;
-              saveFilePath('aadharBack', pickedFile.path);
               uploadDoc(type: "Aadhar Card", imageList: [aadharBack.value]);
               break;
             case "Pan":
               pan.value = compressedFile;
-              saveFilePath('pan', pickedFile.path);
               uploadDoc(type: "Pan", imageList: [pan.value]);
               break;
             case "Add More Images":
               other.value = compressedFile;
-              saveFilePath('other', pickedFile.path);
               uploadDoc(type: "other", imageList: [other.value]);
               break;
             default:
