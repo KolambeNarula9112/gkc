@@ -116,29 +116,28 @@ class _UserDetailsState extends State<UserDetails> {
   ApiController apiController = ApiController();
 
   Future<void> getBankParameters(String? bank_id) async {
-    allBankParameters =
-        await _apiController.customerBankDetailsApi(id: bank_id.toString());
-    parameterControllers = List.generate(
-      allBankParameters!.bank_parameters!.length,
-      (index) {
-        TextEditingController controller = TextEditingController();
-        _loadParameterValue(
-                allBankParameters!.bank_parameters![index].label_name!)
-            .then((value) {
-          controller.text = value ?? "";
-        });
-        controller.addListener(() {
-          _saveParameterValue(
-              allBankParameters!.bank_parameters![index].label_name!,
-              controller.text);
-        });
-        return controller;
-      },
-    );
-    setState(() {
-      bankParamsFetched = true;
-    });
-  }
+  allBankParameters =
+      await _apiController.customerBankDetailsApi(id: bank_id.toString());
+  parameterControllers = List.generate(
+    allBankParameters!.bank_parameters!.length,
+    (index) {
+      TextEditingController controller = TextEditingController();
+      _loadParameterValue(allBankParameters!.bank_parameters![index].label_name!)
+          .then((value) {
+        controller.text = value ?? "";
+      });
+      controller.addListener(() {
+        _saveParameterValue(
+            allBankParameters!.bank_parameters![index].label_name!,
+            controller.text);
+      });
+      return controller;
+    },
+  );
+  setState(() {
+    bankParamsFetched = true;
+  });
+}
 
   Future<void> getLoanDetails() async {
     var res = await _apiController.customerLoanDetailsApi(
@@ -185,24 +184,61 @@ class _UserDetailsState extends State<UserDetails> {
     );
   }
 
-  Future<void> _saveParameterValue(String labelName, String value) async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString(labelName, value);
+ Future<void> _saveParameterValue(String labelName, String value) async {
+  SharedPreferences prefs = await SharedPreferences.getInstance();
+  
+  // Create a unique key using the LOS number
+  String key = 'parameters_${los.value.text}';
+  
+  // Retrieve the existing list of parameters
+  List<String>? parameterList = prefs.getStringList(key);
+  
+  // If the list is null, initialize it
+  if (parameterList == null) {
+    parameterList = [];
   }
-
-  Future<String?> _loadParameterValue(String labelName) async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    return prefs.getString(labelName);
+  
+  // Update the parameter list
+  int index = parameterList.indexWhere((param) => param.startsWith(labelName));
+  if (index != -1) {
+    parameterList[index] = '$labelName:$value';
+  } else {
+    parameterList.add('$labelName:$value');
   }
+  
+  // Save the updated list back to SharedPreferences
+  await prefs.setStringList(key, parameterList);
+}
 
-  Future<void> _loadAllParameterValues() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    for (var param in allBankParameters!.bank_parameters!) {
-      String? value = prefs.getString(param.label_name!);
-      parameterControllers[allBankParameters!.bank_parameters!.indexOf(param)]
-          .text = value ?? "";
+
+Future<String?> _loadParameterValue(String labelName) async {
+  SharedPreferences prefs = await SharedPreferences.getInstance();
+  
+  // Create a unique key using the LOS number
+  String key = 'parameters_${los.value.text}';
+  
+  // Retrieve the list of parameters
+  List<String>? parameterList = prefs.getStringList(key);
+  
+  // Find the value corresponding to the label name
+  if (parameterList != null) {
+    String? param = parameterList.firstWhere((param) => param.startsWith(labelName), orElse: () => '');
+    if (param.isNotEmpty) {
+      return param.split(':').last;
     }
   }
+  
+  return null;
+}
+
+  // Future<void> _loadAllParameterValues() async {
+  //   SharedPreferences prefs = await SharedPreferences.getInstance();
+  //   for (var param in allBankParameters!.bank_parameters!) {
+  //     String? value = prefs.getString(param.label_name!);
+  //     parameterControllers[allBankParameters!.bank_parameters!.indexOf(param)]
+  //         .text = value ?? "";
+  //   }
+  // }
 
   Future<void> saveFilePath(String key, String filePath) async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
