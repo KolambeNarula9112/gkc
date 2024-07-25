@@ -95,9 +95,16 @@ class _UserDetailsState extends State<UserDetails> {
     loanAmount.value.text = widget.loanAmount ?? "";
     getLoanDetails();
     addDocumentList();
+     loadImagePaths();
     super.initState();
   }
 
+Future<void> loadImagePaths() async {
+    aadharFront.value = File(await loadFilePath('aadharFront') ?? "");
+    aadharBack.value = File(await loadFilePath('aadharBack') ?? "");
+    pan.value = File(await loadFilePath('pan') ?? "");
+    other.value = File(await loadFilePath('other') ?? "");
+}
   LoanTypes? types;
 
   setData() {
@@ -231,24 +238,18 @@ Future<String?> _loadParameterValue(String labelName) async {
   return null;
 }
 
-  // Future<void> _loadAllParameterValues() async {
-  //   SharedPreferences prefs = await SharedPreferences.getInstance();
-  //   for (var param in allBankParameters!.bank_parameters!) {
-  //     String? value = prefs.getString(param.label_name!);
-  //     parameterControllers[allBankParameters!.bank_parameters!.indexOf(param)]
-  //         .text = value ?? "";
-  //   }
-  // }
-
-  Future<void> saveFilePath(String key, String filePath) async {
+ Future<void> saveFilePath(String key, String filePath) async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString(key, filePath);
-  }
+    String losKey = 'los_${los.value.text}_$key';
+    await prefs.setString(losKey, filePath);
+}
 
-  Future<String?> loadFilePath(String key) async {
+Future<String?> loadFilePath(String key) async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
-    return prefs.getString(key);
-  }
+    String losKey = 'los_${los.value.text}_$key';
+    return prefs.getString(losKey);
+}
+
 
   @override
   Widget build(BuildContext context) {
@@ -427,39 +428,41 @@ Future<String?> _loadParameterValue(String labelName) async {
   final picker = ImagePicker();
 
   Future<void> getImage(BuildContext context,
-      {required ImageSource source, required String? fileName}) async {
+    {required ImageSource source, required String? fileName}) async {
     try {
-      final pickedFile = await picker.pickImage(source: source);
-      if (pickedFile != null) {
-        print("Selected File:==>${pickedFile.path}");
-        File compressedFile = File(pickedFile.path);
-        setState(() {
-          switch (fileName) {
-            case "Aadhar Card Front":
-              aadharFront.value = compressedFile;
-              uploadDoc(type: "Aadhar Card", imageList: [aadharFront.value]);
-              break;
-            case "Aadhar Card Back":
-              aadharBack.value = compressedFile;
-              uploadDoc(type: "Aadhar Card", imageList: [aadharBack.value]);
-              break;
-            case "Pan":
-              pan.value = compressedFile;
-              uploadDoc(type: "Pan", imageList: [pan.value]);
-              break;
-            case "Add More Images":
-              other.value = compressedFile;
-              uploadDoc(type: "other", imageList: [other.value]);
-              break;
-            default:
-              break;
-          }
-        });
-      }
+        var pickedFile = await ImagePicker().pickImage(
+            source: source, maxWidth: 1024, maxHeight: 1024, imageQuality: 80);
+
+        if (pickedFile != null) {
+            switch (fileName) {
+                case "Aadhar Card Front":
+                    aadharFront.value = File(pickedFile.path);
+                    await saveFilePath('aadharFront', pickedFile.path);
+                    isAadharUpload.value = true;
+                    break;
+                case "Aadhar Card Back":
+                    aadharBack.value = File(pickedFile.path);
+                    await saveFilePath('aadharBack', pickedFile.path);
+                    isAadharUpload.value = true;
+                    break;
+                case "Pan":
+                    pan.value = File(pickedFile.path);
+                    await saveFilePath('pan', pickedFile.path);
+                    isPanUpload.value = true;
+                    break;
+                case "Add More Images":
+                    other.value = File(pickedFile.path);
+                    await saveFilePath('other', pickedFile.path);
+                    break;
+                default:
+                    break;
+            }
+        }
     } catch (e) {
-      print("Error picking image: $e");
+       print("@@@@@@@@@@@@@@@@@@:$e");
     }
-  }
+}
+
 
   uploadDoc({required String type, required List<File> imageList}) async {
     var request = http.MultipartRequest(
